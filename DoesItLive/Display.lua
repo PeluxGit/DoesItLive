@@ -1129,9 +1129,10 @@ local function refreshPlates()
     end
 end
 
--- Blizzard's party and raid frames (CompactUnitFrames: .unit and .healthBar). Frames are handed other units as the
--- group changes, so they're scanned once a second and on roster changes; only frames whose unit has heals get a
--- widget, and only those are updated (a walk over every frame every update made DoesItDie stutter, its issue #36).
+-- Blizzard's party and raid frames (CompactUnitFrames: .unit and .healthBar), and EllesmereUI's (below). Frames are
+-- handed other units as the group changes, so they're scanned once a second and on roster changes; only frames whose
+-- unit has heals get a widget, and only those are updated (a walk over every frame every update made DoesItDie
+-- stutter, its issue #36).
 local RAID_FRAME_NAMES = {}
 for i = 1, 5 do
     RAID_FRAME_NAMES[#RAID_FRAME_NAMES + 1] = "CompactPartyFrameMember" .. i
@@ -1142,9 +1143,17 @@ for group = 1, 8 do
 end
 for i = 1, 80 do RAID_FRAME_NAMES[#RAID_FRAME_NAMES + 1] = "CompactRaidFrame" .. i end
 
+-- EllesmereUI's raid and party frames: secure header buttons, found per unit with EllesmereUI.GetUnitFrame (its
+-- public unit -> frame lookup, which reads the header's "unit" attribute and compares nothing secret). EllesmereUI
+-- writes nothing onto header buttons; its health bar is in the raid frames module's frame data, GetFFD(button).health.
+-- Only the units with heals are looked up.
+local PARTY_UNITS, RAID_UNITS = { "player" }, {}
+for i = 1, 4 do PARTY_UNITS[#PARTY_UNITS + 1] = "party" .. i end
+for i = 1, 40 do RAID_UNITS[#RAID_UNITS + 1] = "raid" .. i end
+
 local raidWidgets = setmetatable({}, { __mode = "k" }) -- frame -> widget
 local activeRaid = {} -- frame -> widget, while its unit has heals to show
-local raidLogged = false
+local raidLogged = {} -- what's been logged once: "blizzard", "ellesmere", "ellesmereFill"
 
 local function frameUnit(frame)
     local ok, unit = pcall(function() return frame.displayedUnit or frame.unit end)
@@ -1160,33 +1169,93 @@ local function releaseRaid(frame)
     w.root:Hide()
 end
 
-local function scanRaidFrames()
-    local wanted = not nothingToShow() and setting("showRaid")
-    for _, name in ipairs(RAID_FRAME_NAMES) do
-        local frame = _G[name]
-        if type(frame) == "table" then
-            local unit = wanted and plain(frame, "IsVisible") ~= false and frameUnit(frame)
-            if unit and amountFor(unit) > 0 and type(frame.healthBar) == "table" then
-                local w = raidWidgets[frame]
-                if not w then
-                    w = createWidget("raid", unit, function()
-                        return frame.healthBar, frame.healthBar, nil, name .. ".healthBar", frame
-                    end)
-                    w.quiet = true
-                    raidWidgets[frame] = w
-                    if not raidLogged then
-                        raidLogged = true
-                        out("BAR raid frames: drawing on " .. name .. " (" .. unit .. ")")
-                    end
+local function logRaidOnce(key, msg)
+    if raidLogged[key] then return end
+    raidLogged[key] = true
+    out(msg)
+end
+
+-- Draws on `frame` for `unit` (find: the widget's finder) and marks it seen in this scan.
+local function claimRaid(frame, unit, find, seen)
+    seen[frame] = true
+    local w = raidWidgets[frame]
+    if not w then
+        w = createWidget("raid", unit, find)
+        w.quiet = true
+        raidWidgets[frame] = w
+    end
+    if w.unit ~= unit then w.lastTarget, w.shownAmount = 0, 0 end
+    w.unit = unit
+    activeRaid[frame] = w
+    checkHost(w)
+end
+
+-- EllesmereUI's raid frames module table (found by its addon object, so a renamed standalone install works too).
+local ellesmereRaidNS
+local function ellesmereRaidModule()
+    if ellesmereRaidNS then return ellesmereRaidNS end
+    local eui, erf = _G.EllesmereUI, _G.EllesmereUIRaidFrames
+    if type(eui) ~= "table" or type(eui._ModuleNS) ~= "table" or type(erf) ~= "table" then return nil end
+    for _, module in pairs(eui._ModuleNS) do
+        if type(module) == "table" and module.ERF == erf and type(module.GetFFD) == "function" then
+            ellesmereRaidNS = module
+            return module
+        end
+    end
+end
+
+-- The button's health bar, or nil, true if it fills vertically or inverted (not supported: the heal bar is pinned
+-- to the right end of a left-to-right fill).
+local function ellesmereHealthBar(button)
+    local module = ellesmereRaidModule()
+    local bar = module and module.GetFFD(button).health
+    if not isBar(bar) then return nil end
+    if plain(bar, "GetOrientation") == "VERTICAL" or plain(bar, "GetReverseFill") == true then return nil, true end
+    return bar
+end
+
+local function scanEllesmereRaidFrames(seen)
+    local eui = _G.EllesmereUI
+    if type(eui) ~= "table" or type(eui.GetUnitFrame) ~= "function" then return end
+    for _, unit in ipairs(IsInRaid() and RAID_UNITS or PARTY_UNITS) do
+        if amountFor(unit) > 0 then
+            local ok, button = pcall(eui.GetUnitFrame, unit)
+            if ok and type(button) == "table" and not seen[button] then
+                local barOK, bar, unsupported = pcall(ellesmereHealthBar, button)
+                if barOK and bar then
+                    claimRaid(button, unit, function()
+                        local current = ellesmereHealthBar(button)
+                        if current then return current, current, nil, "EllesmereUI raid frame health", button end
+                    end, seen)
+                    logRaidOnce("ellesmere", "BAR raid frames: drawing on EllesmereUI's raid frames (" .. unit .. ")")
+                elseif barOK and unsupported then
+                    logRaidOnce("ellesmereFill", "BAR raid frames: EllesmereUI's health bars fill vertically or "
+                        .. "inverted, not supported")
                 end
-                if w.unit ~= unit then w.lastTarget, w.shownAmount = 0, 0 end
-                w.unit = unit
-                activeRaid[frame] = w
-                checkHost(w)
-            else
-                releaseRaid(frame)
             end
         end
+    end
+end
+
+local function scanRaidFrames()
+    local seen = {}
+    if not nothingToShow() and setting("showRaid") then
+        for _, name in ipairs(RAID_FRAME_NAMES) do
+            local frame = _G[name]
+            if type(frame) == "table" then
+                local unit = plain(frame, "IsVisible") ~= false and frameUnit(frame)
+                if unit and amountFor(unit) > 0 and type(frame.healthBar) == "table" then
+                    claimRaid(frame, unit, function()
+                        return frame.healthBar, frame.healthBar, nil, name .. ".healthBar", frame
+                    end, seen)
+                    logRaidOnce("blizzard", "BAR raid frames: drawing on " .. name .. " (" .. unit .. ")")
+                end
+            end
+        end
+        scanEllesmereRaidFrames(seen)
+    end
+    for frame in pairs(activeRaid) do
+        if not seen[frame] then releaseRaid(frame) end
     end
 end
 

@@ -288,6 +288,27 @@ def main():
     inCombat = false secretHealth = false
     fireEvent("PLAYER_REGEN_ENABLED")
     runTimers() runTimers()
+    -- EllesmereUI's raid frames: the button from GetUnitFrame, its health bar from the module's frame data.
+    local euiButton, euiHealth = CreateFrame("Button"), CreateFrame("StatusBar")
+    local euiFill = { orientation = "HORIZONTAL" }
+    rawset(euiHealth, "GetOrientation", function() return euiFill.orientation end)
+    rawset(euiHealth, "GetReverseFill", function() return false end)
+    local euiUnits = { party1 = euiButton }
+    EllesmereUIRaidFrames = {}
+    EllesmereUI = { GetUnitFrame = function(unit) return euiUnits[unit] end,
+        _ModuleNS = { EllesmereUIRaidFrames = { ERF = EllesmereUIRaidFrames,
+            GetFFD = function(b) return b == euiButton and { health = euiHealth } or {} end } } }
+    local function euiRoot()
+        for _, f in ipairs(allFrames) do
+            if rawget(f, "over") == euiHealth and f._parent == UIParent then return f end
+        end
+    end
+    cmd("bar 300") tick(1.1)
+    assert(euiRoot() and euiRoot().shown == true, "EllesmereUI raid frame not drawn")
+    euiFill.orientation = "VERTICAL" tick(1.1) assert(euiRoot().shown == false, "drawn on a vertical EllesmereUI bar")
+    euiFill.orientation = "HORIZONTAL" tick(1.1) assert(euiRoot().shown == true, "EllesmereUI frame not drawn again")
+    euiUnits.party1 = nil tick(1.1) assert(euiRoot().shown == false, "drawn on a hidden EllesmereUI frame")
+    cmd("bar") EllesmereUI, EllesmereUIRaidFrames = nil, nil
     -- The options window: open it, press every button, slider and menu entry in it, simulate, close it.
     assert(#categories == 1 and categories[1].name == "DoesItLive", "no Options > AddOns page")
     local before = #allFrames
@@ -328,7 +349,9 @@ def main():
                    "PLATE nameplate4 plate forbidden", "PLATE nameplate5 plate ok, bar not reachable",
                    "friendly nameplates OFF", "friendly nameplates ON",
                    "BAR personal health bar not found", "CAST Rejuvenation", "HEAL CHECK party1", "UNIT_AURA party1",
-                   "OTHER CAST", "ADDONMSG received", "METER HealingDone", "<secret>", "Left combat"]:
+                   "OTHER CAST", "ADDONMSG received",
+                   "BAR raid frames: drawing on EllesmereUI's raid frames (party1)",
+                   "EllesmereUI's health bars fill vertically or inverted, not supported", "METER HealingDone", "<secret>", "Left combat"]:
         if needle not in text:
             print(text)
             print("MISSING in log:", needle)
