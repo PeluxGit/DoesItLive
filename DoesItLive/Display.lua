@@ -203,19 +203,16 @@ local function createWidget(name, unit, find, parent)
     w.maskable = { w.healTex } -- every texture drawn inside the bar (the player and target bars are masked)
 
     -- A color per HoT: running-total bars (bar i filled to HoT 1 + ... + HoT i), each segment drawn from the end of
-    -- the one before to the end of its own, so it's exactly that HoT's share on the (secret) health scale.
+    -- the one before to the end of its own, so it's exactly that HoT's share on the (secret) health scale. Anchored
+    -- in layDirection.
     w.segments = {}
     for i = 1, MAX_SEGMENTS do
         local bar, fillEnd = makeInvisibleBar(w.clip)
         local texture = w.healBar:CreateTexture(nil, "ARTWORK", nil, 1)
-        texture:SetPoint("TOPLEFT", i == 1 and w.healFill or w.segments[i - 1].fillEnd, i == 1 and "TOPLEFT" or "TOPRIGHT")
-        texture:SetPoint("BOTTOMRIGHT", fillEnd, "BOTTOMRIGHT")
         texture:Hide()
         local divider = w.healBar:CreateTexture(nil, "OVERLAY", nil, 1)
         divider:SetColorTexture(0, 0, 0, 0.85)
         divider:SetWidth(1)
-        divider:SetPoint("TOP", fillEnd, "TOPRIGHT")
-        divider:SetPoint("BOTTOM", fillEnd, "BOTTOMRIGHT")
         divider:Hide()
         w.segments[i] = { bar = bar, fillEnd = fillEnd, texture = texture, divider = divider }
         w.maskable[#w.maskable + 1] = texture
@@ -310,8 +307,6 @@ local function createWidget(name, unit, find, parent)
     w.spark:SetTexture(TEXTURE_DIR .. "Spark")
     w.spark:SetBlendMode("ADD")
     w.spark:SetWidth(12)
-    w.spark:SetPoint("TOP", w.healFill, "TOPRIGHT")
-    w.spark:SetPoint("BOTTOM", w.healFill, "BOTTOMRIGHT")
     w.spark:SetAlpha(0)
     w.sparkPunch = w.spark:CreateAnimationGroup()
     local sparkIn = w.sparkPunch:CreateAnimation("Alpha")
@@ -342,8 +337,7 @@ local function createWidget(name, unit, find, parent)
     w.iconWindow = CreateFrame("Frame", nil, w.clip)
     w.iconWindow:SetClipsChildren(true)
     w.iconBar, w.iconFill = makeInvisibleBar(w.iconWindow)
-    w.iconBar:SetPoint("RIGHT", w.iconWindow, "RIGHT")
-    -- The plus: a dark cross behind a light one, centered half an icon left of the fill's end.
+    -- The plus: a dark cross behind a light one, centered half an icon inside the fill's end.
     w.plus = {}
     for i = 1, 4 do
         local texture = w.iconBar:CreateTexture(nil, "OVERLAY", nil, i <= 2 and 1 or 2)
@@ -351,7 +345,6 @@ local function createWidget(name, unit, find, parent)
         w.plus[i] = texture
     end
     w.iconTex = w.iconBar:CreateTexture(nil, "OVERLAY", nil, 3) -- the picture icons
-    w.iconTex:SetPoint("RIGHT", w.iconFill, "RIGHT")
     w.pulse = w.iconBar:CreateAnimationGroup()
     w.pulse:SetLooping("BOUNCE")
     local fade = w.pulse:CreateAnimation("Alpha")
@@ -387,7 +380,11 @@ local function sizeIcon(w, size)
     for i, texture in ipairs(w.plus) do
         texture:SetSize(dims[i][1], dims[i][2])
         texture:ClearAllPoints()
-        texture:SetPoint("CENTER", w.iconFill, "RIGHT", -size / 2, 0)
+        if w.reversed then
+            texture:SetPoint("CENTER", w.iconFill, "LEFT", size / 2, 0)
+        else
+            texture:SetPoint("CENTER", w.iconFill, "RIGHT", -size / 2, 0)
+        end
     end
 end
 
@@ -505,12 +502,59 @@ local function placeText(w, area)
     if position == "center" then
         w.text:SetPoint("CENTER", area, "CENTER")
     elseif position == "right" then
-        w.text:SetPoint("RIGHT", w.iconWindow, "LEFT", -2, 0)
+        if w.reversed then
+            w.text:SetPoint("RIGHT", area, "RIGHT", -4, 0)
+        else
+            w.text:SetPoint("RIGHT", w.iconWindow, "LEFT", -2, 0)
+        end
     elseif position == "above" then
         w.text:SetPoint("BOTTOMRIGHT", area, "TOPRIGHT", 0, 2)
+    elseif w.reversed then
+        w.text:SetPoint("LEFT", w.iconWindow, "RIGHT", 2, 0)
     else
         w.text:SetPoint("LEFT", area, "LEFT", 4, 0)
     end
+end
+
+-- Everything that depends on which way the host fills. A bar that fills right to left (SetReverseFill, e.g.
+-- EllesmereUI's reversed health drain) gets it mirrored: the heal grows left from the green's left end, the overheal
+-- spans the host's first <heal>, and the icon sits at the left end, where that bar is full.
+local function layDirection(w, bar, green, area)
+    local reversed = w.reversed
+    local tip, base = reversed and "LEFT" or "RIGHT", reversed and "RIGHT" or "LEFT" -- the fill's moving end, its start
+    local function pin(heal)
+        heal:ClearAllPoints()
+        heal:SetPoint("TOP" .. base, green, "TOP" .. tip)
+        heal:SetPoint("BOTTOM" .. base, green, "BOTTOM" .. tip)
+        heal:SetReverseFill(reversed)
+    end
+    pin(w.healBar)
+    for i, segment in ipairs(w.segments) do
+        pin(segment.bar)
+        local from = i == 1 and w.healFill or w.segments[i - 1].fillEnd
+        segment.texture:ClearAllPoints()
+        segment.texture:SetPoint("TOP" .. base, from, i == 1 and ("TOP" .. base) or ("TOP" .. tip))
+        segment.texture:SetPoint("BOTTOM" .. tip, segment.fillEnd, "BOTTOM" .. tip)
+        segment.divider:ClearAllPoints()
+        segment.divider:SetPoint("TOP", segment.fillEnd, "TOP" .. tip)
+        segment.divider:SetPoint("BOTTOM", segment.fillEnd, "BOTTOM" .. tip)
+    end
+    w.spark:ClearAllPoints()
+    w.spark:SetPoint("TOP", w.healFill, "TOP" .. tip)
+    w.spark:SetPoint("BOTTOM", w.healFill, "BOTTOM" .. tip)
+
+    w.overBar:SetReverseFill(not reversed)
+    w.overTex:ClearAllPoints()
+    w.overTex:SetPoint("TOP" .. base, bar, "TOP" .. base)
+    w.overTex:SetPoint("BOTTOM" .. tip, green, "BOTTOM" .. tip)
+
+    w.iconWindow:ClearAllPoints()
+    w.iconWindow:SetPoint(tip, area, tip, reversed and 1 or -1, 0)
+    w.iconBar:ClearAllPoints()
+    w.iconBar:SetPoint(tip, w.iconWindow, tip)
+    w.iconBar:SetReverseFill(reversed)
+    w.iconTex:ClearAllPoints()
+    w.iconTex:SetPoint(tip, w.iconFill, tip)
 end
 
 local STRATA_RANK = {
@@ -603,26 +647,21 @@ local function attach(w, bar, area, mask, path)
     local stripHeight = math.max(2, math.floor(areaHeight * setting("overhealHeight") / 100 + 0.5))
     local scale = plainSize(bar, "GetEffectiveScale") or 1
     local uiScale = plainSize(w.plate or UIParent, "GetEffectiveScale") or 1
-    local signature = table.concat({ path, width, height, areaHeight, scale, uiScale, lookVersion }, "|")
+    local reversed = plain(bar, "GetReverseFill") == true
+    local signature = table.concat({ path, width, height, areaHeight, scale, uiScale, lookVersion, tostring(reversed) }, "|")
     if w.bar == bar and w.signature == signature then return true end
     local ok, err = pcall(function()
         local green = bar:GetStatusBarTexture()
+        w.reversed = reversed
         w.root:SetScale(scale / uiScale) -- the host's units (the personal bars have their own size setting)
         w.root:ClearAllPoints()
         w.root:SetAllPoints(area)
         w.clip:ClearAllPoints()
         w.clip:SetAllPoints(area)
 
-        w.healBar:ClearAllPoints()
-        w.healBar:SetPoint("TOPLEFT", green, "TOPRIGHT")
-        w.healBar:SetPoint("BOTTOMLEFT", green, "BOTTOMRIGHT")
+        layDirection(w, bar, green, area)
         w.healBar:SetWidth(width)
-        for _, segment in ipairs(w.segments) do
-            segment.bar:ClearAllPoints()
-            segment.bar:SetPoint("TOPLEFT", green, "TOPRIGHT")
-            segment.bar:SetPoint("BOTTOMLEFT", green, "BOTTOMRIGHT")
-            segment.bar:SetWidth(width)
-        end
+        for _, segment in ipairs(w.segments) do segment.bar:SetWidth(width) end
         w.stripes:ClearAllPoints()
         w.stripes:SetPoint("TOPLEFT", bar, "TOPLEFT", -STRIPE_SCROLL_PERIOD * 2, 0)
         w.stripes:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT")
@@ -636,12 +675,7 @@ local function attach(w, bar, area, mask, path)
         w.strip:SetHeight(stripHeight + (mask and 1 or 0)) -- the mask hides about the bottom pixel
         w.overBar:ClearAllPoints()
         w.overBar:SetAllPoints(bar)
-        w.overTex:ClearAllPoints()
-        w.overTex:SetPoint("TOPLEFT", bar, "TOPLEFT")
-        w.overTex:SetPoint("BOTTOMRIGHT", green, "BOTTOMRIGHT")
 
-        w.iconWindow:ClearAllPoints()
-        w.iconWindow:SetPoint("RIGHT", area, "RIGHT", -1, 0)
         sizeIcon(w, math.max(6, math.floor(math.min(areaHeight, 18) * setting("iconSize") / 100)))
         placeText(w, area)
     end)
@@ -657,9 +691,9 @@ local function attach(w, bar, area, mask, path)
     end
     w.bar, w.area, w.signature = bar, area, signature
     if w.quiet and ok then return ok end
-    out(string.format("BAR attach %s to %s %.1fx%.1f (size read %s, visible height %.1f, scale %.2f, mask %s): %s", w.name,
-        path, width, height, readWidth and readHeight and "yes" or "NO", areaHeight, scale, mask and "yes" or "no",
-        ok and "ok" or ("ERROR " .. tostring(err))), not ok)
+    out(string.format("BAR attach %s to %s %.1fx%.1f (size read %s, visible height %.1f, scale %.2f, mask %s, fills %s): %s",
+        w.name, path, width, height, readWidth and readHeight and "yes" or "NO", areaHeight, scale, mask and "yes" or "no",
+        reversed and "right to left" or "left to right", ok and "ok" or ("ERROR " .. tostring(err))), not ok)
     return ok
 end
 

@@ -288,6 +288,12 @@ def main():
     inCombat = false secretHealth = false
     fireEvent("PLAYER_REGEN_ENABLED")
     runTimers() runTimers()
+    -- A host that fills right to left: re-laid mirrored, and back.
+    local playerBar = PlayerFrame.PlayerFrameContent.PlayerFrameContentMain.HealthBarsContainer.HealthBar
+    rawset(playerBar, "GetReverseFill", function() return true end)
+    cmd("bar 300") tick(1.1)
+    rawset(playerBar, "GetReverseFill", nil)
+    tick(1.1) cmd("bar")
     -- The options window: open it, press every button, slider and menu entry in it, simulate, close it.
     assert(#categories == 1 and categories[1].name == "DoesItLive", "no Options > AddOns page")
     local before = #allFrames
@@ -328,7 +334,7 @@ def main():
                    "PLATE nameplate4 plate forbidden", "PLATE nameplate5 plate ok, bar not reachable",
                    "friendly nameplates OFF", "friendly nameplates ON",
                    "BAR personal health bar not found", "CAST Rejuvenation", "HEAL CHECK party1", "UNIT_AURA party1",
-                   "OTHER CAST", "ADDONMSG received", "METER HealingDone", "<secret>", "Left combat"]:
+                   "OTHER CAST", "ADDONMSG received", "fills right to left): ok", "METER HealingDone", "<secret>", "Left combat"]:
         if needle not in text:
             print(text)
             print("MISSING in log:", needle)

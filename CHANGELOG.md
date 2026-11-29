@@ -1,5 +1,11 @@
 # DoesItLive
 
+## Unreleased
+
+- **Bars that fill right to left** (like EllesmereUI's reversed health drain) now get the heal bar mirrored: it grows
+  left from the end of the green, and the tops-off icon sits at the bar's left end. Before, it was drawn past the bar's
+  right end and only the overheal strip showed, in the wrong place.
+
 ## v0.1.2
 
 - **Focus frame:** the heal bar, overheal strip and plus now show on your focus's frame too, when you can assist it
