@@ -1,6 +1,6 @@
 # DoesItLive
 
-## Unreleased
+## v0.1.2
 
 - **Focus frame:** the heal bar, overheal strip and plus now show on your focus's frame too, when you can assist it
   (Blizzard's, EllesmereUI's or BetterBlizzFrames' focus frame, or another addon's through Advanced > Focus health
