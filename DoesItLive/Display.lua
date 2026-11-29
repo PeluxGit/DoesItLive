@@ -1204,8 +1204,9 @@ local function ellesmereRaidModule()
     end
 end
 
--- The button's health bar, or nil, true if it fills vertically or inverted (not supported: the heal bar is pinned
--- to the right end of a left-to-right fill).
+-- The button's health bar, or nil, true if it fills vertically or inverted. Neither is supported: vertical bars
+-- aren't anywhere, and EllesmereUI's Inverted Fill paints the missing health (its value is 100 - health%), so the
+-- end of its fill isn't where the health ends.
 local function ellesmereHealthBar(button)
     local module = ellesmereRaidModule()
     local bar = module and module.GetFFD(button).health
