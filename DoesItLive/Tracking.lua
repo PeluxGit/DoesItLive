@@ -735,8 +735,8 @@ end
 
 local events = CreateFrame("Frame")
 for _, event in ipairs({ "UNIT_AURA", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD", "PLAYER_TARGET_CHANGED",
-    "UNIT_SPELLCAST_CHANNEL_STOP", "PLAYER_TOTEM_UPDATE", "UNIT_PET", "UNIT_STATS", "SPELLS_CHANGED",
-    "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED" }) do
+    "PLAYER_FOCUS_CHANGED", "UNIT_SPELLCAST_CHANNEL_STOP", "PLAYER_TOTEM_UPDATE", "UNIT_PET", "UNIT_STATS",
+    "SPELLS_CHANGED", "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED" }) do
     pcall(events.RegisterEvent, events, event)
 end
 events:SetScript("OnEvent", function(_, event, unit, ...)
@@ -757,6 +757,8 @@ events:SetScript("OnEvent", function(_, event, unit, ...)
             if type(unit) == "string" and not isSecret(unit) and not ns.inCombat() then tracking.checkUnit(unit) end
         elseif event == "PLAYER_TARGET_CHANGED" then
             if plainCall(UnitExists, "target") then tracking.checkUnit("target") end
+        elseif event == "PLAYER_FOCUS_CHANGED" then
+            if plainCall(UnitExists, "focus") then tracking.checkUnit("focus") end
         else
             tracking.updateBloom()
             tracking.checkUnit("player")
