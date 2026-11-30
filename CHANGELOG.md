@@ -5,6 +5,9 @@
 - **EllesmereUI's raid and party frames:** the heal bar now shows on them too, like on Blizzard's. Their health bars
   need the default left-to-right fill: with Vertical or Inverted fill on, nothing is drawn there. Pet frames aren't
   covered yet.
+- **Bars that fill right to left** (like EllesmereUI's reversed health drain) now get the heal bar mirrored: it grows
+  left from the end of the green, and the tops-off icon sits at the bar's left end. Before, it was drawn past the bar's
+  right end and only the overheal strip showed, in the wrong place.
 
 ## v0.1.2
 
