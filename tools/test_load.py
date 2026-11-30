@@ -309,6 +309,12 @@ def main():
     euiFill.orientation = "HORIZONTAL" tick(1.1) assert(euiRoot().shown == true, "EllesmereUI frame not drawn again")
     euiUnits.party1 = nil tick(1.1) assert(euiRoot().shown == false, "drawn on a hidden EllesmereUI frame")
     cmd("bar") EllesmereUI, EllesmereUIRaidFrames = nil, nil
+    -- A host that fills right to left: re-laid mirrored, and back.
+    local playerBar = PlayerFrame.PlayerFrameContent.PlayerFrameContentMain.HealthBarsContainer.HealthBar
+    rawset(playerBar, "GetReverseFill", function() return true end)
+    cmd("bar 300") tick(1.1)
+    rawset(playerBar, "GetReverseFill", nil)
+    tick(1.1) cmd("bar")
     -- The options window: open it, press every button, slider and menu entry in it, simulate, close it.
     assert(#categories == 1 and categories[1].name == "DoesItLive", "no Options > AddOns page")
     local before = #allFrames
@@ -351,7 +357,7 @@ def main():
                    "BAR personal health bar not found", "CAST Rejuvenation", "HEAL CHECK party1", "UNIT_AURA party1",
                    "OTHER CAST", "ADDONMSG received",
                    "BAR raid frames: drawing on EllesmereUI's raid frames (party1)",
-                   "EllesmereUI's health bars fill vertically or inverted, not supported", "METER HealingDone", "<secret>", "Left combat"]:
+                   "EllesmereUI's health bars fill vertically or inverted, not supported", "fills right to left): ok", "METER HealingDone", "<secret>", "Left combat"]:
         if needle not in text:
             print(text)
             print("MISSING in log:", needle)
