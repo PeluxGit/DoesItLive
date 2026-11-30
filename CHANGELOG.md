@@ -1,5 +1,11 @@
 # DoesItLive
 
+## Unreleased
+
+- **EllesmereUI's raid and party frames:** the heal bar now shows on them too, like on Blizzard's. Their health bars
+  need the default left-to-right fill: with Vertical or Inverted fill on, nothing is drawn there. Pet frames aren't
+  covered yet.
+
 ## v0.1.2
 
 - **Focus frame:** the heal bar, overheal strip and plus now show on your focus's frame too, when you can assist it
