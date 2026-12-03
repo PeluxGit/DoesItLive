@@ -351,9 +351,6 @@ local function showsLabel(s) return s.showLabel end
 local function buildTabs()
     local block = addTab("Block")
     block:checkbox("enabled", "Show HoT blocks")
-    block:checkbox("nameplates", "On friendly nameplates", {
-        tooltip = "Blizzard's, EllesmereUI's, Platynator's, Threat Plates' and other nameplate addons' health bars. "
-            .. "Friendly nameplates are off limits to addons in instances." })
     block:choice("fillTexture", "Fill style", ns.FILL_STYLES)
     block:choice("hotColors", "Colors", ns.HOT_COLOR_MODES, {
         tooltip = "By spell: Rejuvenation green, Regrowth teal, Wild Growth lime, Renew gold, Riptide blue." })
@@ -363,6 +360,18 @@ local function buildTabs()
     block:choice("drain", "As ticks land", ns.DRAIN_MODES, {
         tooltip = "Step down: the block shrinks by one tick as each lands. Shrink smoothly: it eats into the next "
             .. "tick as it approaches." })
+
+    local frames = addTab("Frames")
+    frames:checkbox("onPlayer", "Player frame")
+    frames:checkbox("onTarget", "Target frame")
+    frames:checkbox("onFocus", "Focus frame")
+    frames:checkbox("onToT", "Target of target", { tooltip = "Also the focus's target frame." })
+    frames:checkbox("onPets", "Pet frames", { tooltip = "Your pet, and party and raid pets." })
+    frames:checkbox("onParty", "Party frames", { tooltip = "Includes your own button in the party frames." })
+    frames:checkbox("onRaid", "Raid frames")
+    frames:checkbox("nameplates", "Friendly nameplates", {
+        tooltip = "Blizzard's, EllesmereUI's, Platynator's, Threat Plates' and other nameplate addons' health bars. "
+            .. "Friendly nameplates are off limits to addons in instances." })
 
     local effects = addTab("Outline & effects")
     effects:choice("outlineStyle", "Outline", ns.OUTLINE_STYLES)

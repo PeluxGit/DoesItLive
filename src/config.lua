@@ -2,7 +2,16 @@ local _, ns = ...
 
 ns.DEFAULTS = {
     enabled = true,
-    nameplates = true,
+
+    -- Frames the block shows on
+    onPlayer = true,
+    onTarget = true,
+    onFocus = true,
+    onToT = true,              -- target of target, focus target
+    onPets = true,
+    onParty = true,
+    onRaid = true,
+    nameplates = true,         -- friendly nameplates
 
     -- Block
     fillTexture = "flat",      -- see ns.FILL_STYLES

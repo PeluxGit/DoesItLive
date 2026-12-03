@@ -4,6 +4,11 @@ All notable changes to this addon are documented here, following [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+
+- A Frames tab in the options window, to turn the block on or off separately for the player, target and focus frames, target of target, pets, party frames, raid frames and friendly nameplates. The nameplates setting moved there from the Block tab.
+- Blocks on pet frames (yours, and party and raid pets) and on target-of-target and focus-target frames, on Blizzard's frames, EllesmereUI and ElvUI.
+
 ### Fixed
 
 - On Blizzard's default player, target, focus and party frames, the block no longer spills onto the gold border above and below the health bar.

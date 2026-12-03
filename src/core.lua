@@ -102,7 +102,18 @@ local function startsWithName(targetName, key)
 end
 
 -- Friendly units outside the group a HoT can go to.
-local SINGLE_CANDIDATES = { "target", "focus", "mouseover" }
+local SINGLE_CANDIDATES = { "target", "focus", "mouseover", "targettarget" }
+
+-- Your pet and the group's.
+local function petUnits()
+    local list = { "pet" }
+    if IsInRaid() then
+        for i = 1, GetNumGroupMembers() do list[#list + 1] = "raidpet" .. i end
+    else
+        for i = 1, GetNumSubgroupMembers() do list[#list + 1] = "partypet" .. i end
+    end
+    return list
+end
 
 local function friendly(unit)
     if not UnitExists(unit) then return false end
@@ -115,6 +126,7 @@ end
 local function resolveCastUnit(targetName)
     if targetName and not issecret(targetName) and targetName ~= "" then
         local candidates = ns.groupUnits()
+        for _, unit in ipairs(petUnits()) do candidates[#candidates + 1] = unit end
         for _, unit in ipairs(SINGLE_CANDIDATES) do
             if friendly(unit) then candidates[#candidates + 1] = unit end
         end
@@ -383,6 +395,9 @@ local function healToken(unit)
     if unit == "player" then return true, true end
     if unit:find("^raid%d") then return IsInRaid() and not sameUnit(unit, "player"), true end
     if unit:find("^party%d") then return not IsInRaid(), true end
+    if unit == "pet" then return true, true end
+    if unit:find("^raidpet%d") then return IsInRaid() and not sameUnit(unit, "pet"), true end
+    if unit:find("^partypet%d") then return not IsInRaid(), true end
     if unit == "target" then return not inMyGroup(unit), false end
     if unit == "focus" then return not inMyGroup(unit) and not sameUnit("focus", "target"), false end
     return false
