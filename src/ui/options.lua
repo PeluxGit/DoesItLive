@@ -342,6 +342,30 @@ local function applyPreset(preset)
     say(preset.label .. " preset applied.")
 end
 
+local function setTooltip(button, title, text)
+    button:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(title, 1, 1, 1)
+        GameTooltip:AddLine(text, nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- Custom preset: the appearance settings saved by shift-clicking its button (db.customPreset).
+local function clickCustom()
+    if IsShiftKeyDown() then
+        local saved = {}
+        for _, key in ipairs(ns.APPEARANCE_KEYS) do saved[key] = db()[key] end
+        db().customPreset = saved
+        say("Current look saved to the Custom preset.")
+    elseif db().customPreset then
+        applyPreset({ label = "Custom", values = db().customPreset })
+    else
+        say("The Custom preset is empty: shift-click it to save the current look.")
+    end
+end
+
 local function hasOutline(s) return s.outlineStyle ~= "none" end
 local function isDashed(s) return s.outlineStyle == "dashed" end
 local function singleColor(s) return s.hotColors == "single" end
@@ -482,15 +506,16 @@ local function createWindow()
     local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
     close:SetPoint("TOPRIGHT", -6, -12)
 
-    local previous
+    local custom = pushButton(window, "Custom", 72, clickCustom)
+    custom:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    setTooltip(custom, "Custom", "Click: apply your saved look.\nShift-click: save the current look here "
+        .. "(Block, Outline & effects and Text tabs), replacing what it had.")
+
+    local previous = custom
     for i = #ns.PRESETS, 1, -1 do
         local preset = ns.PRESETS[i]
         local button = pushButton(window, preset.label, 72, function() applyPreset(preset) end)
-        if previous then
-            button:SetPoint("RIGHT", previous, "LEFT", -4, 0)
-        else
-            button:SetPoint("RIGHT", close, "LEFT", -8, 0)
-        end
+        button:SetPoint("RIGHT", previous, "LEFT", i == #ns.PRESETS and -10 or -4, 0)
         previous = button
     end
     local presetLabel = window:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")

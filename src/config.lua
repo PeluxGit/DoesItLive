@@ -47,6 +47,14 @@ ns.DEFAULTS = {
     debug = false,
 }
 
+-- The appearance settings: what the Custom preset saves.
+ns.APPEARANCE_KEYS = {
+    "fillTexture", "fillColor", "fillOpacity", "hotColors", "segmentDividers", "drain",
+    "outlineStyle", "dashLength", "outlineThickness", "outlineColor", "outlineOpacity", "pulseOutline",
+    "showGlow", "glowSize", "showSpark", "flashOnApply",
+    "showLabel", "labelPosition", "labelSize", "labelColor",
+}
+
 -- Presets only set appearance.
 ns.PRESETS = {
     { id = "minimal", label = "Minimal", values = {
