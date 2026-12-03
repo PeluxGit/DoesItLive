@@ -4,6 +4,10 @@ All notable changes to this addon are documented here, following [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+
+- On Blizzard's default player, target, focus and party frames, the block no longer spills onto the gold border above and below the health bar.
+
 ### Removed
 
 - The General tab of the options window, with its "Toggle test blocks" button, and `/dil test` from the command list.

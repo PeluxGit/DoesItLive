@@ -211,9 +211,31 @@ local function stripHeight(bar)
     return h
 end
 
+-- Blizzard's unit frames mask the health fill to fit their border: the block uses the same masks.
+function Block:ApplyMasks()
+    local fill = self.bar:GetStatusBarTexture()
+    if not fill or not fill.GetNumMaskTextures then return end
+    self.masks = self.masks or {}
+    for i = 1, fill:GetNumMaskTextures() do
+        local mask = fill:GetMaskTexture(i)
+        if mask and not self.masks[mask] then
+            self.masks[mask] = true
+            local textures = { self.fillTex, self.flashTex, self.spark }
+            for _, seg in ipairs(self.segments) do
+                textures[#textures + 1] = seg.texture
+                textures[#textures + 1] = seg.divider
+            end
+            for _, e in ipairs(self.edges) do textures[#textures + 1] = e.texture end
+            for _, glow in ipairs(self.glows) do textures[#textures + 1] = glow.texture end
+            for _, tex in ipairs(textures) do pcall(tex.AddMaskTexture, tex, mask) end
+        end
+    end
+end
+
 -- The bar's width can be secret (Blizzard's compact party frames): then it's never compared, only handed to
 -- SetWidth, falling back to the last plain width if SetWidth won't take it.
 function Block:Layout()
+    self:ApplyMasks()
     local up = stripHeight(self.bar)
     self.up = up
     local w = self.bar:GetWidth()
