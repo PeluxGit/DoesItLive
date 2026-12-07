@@ -1,5 +1,13 @@
 # DoesItLive
 
+## v0.3.0
+
+- **Other client languages:** your HoTs are now tracked on German, French, Spanish, Brazilian Portuguese, Russian,
+  Korean and Chinese (simplified and traditional) clients too. Before, Does It Live only read English spell
+  tooltips, so on any other language nothing showed. Not tried on a non-English client yet: if a HoT of yours still
+  doesn't show, `/dil echo` and a cast of it print what the addon read, which helps fix it.
+- **Fix:** a custom frame path (Advanced tab) with a missing middle part no longer picks up an unrelated frame.
+
 ## v0.2.0
 
 - **Search the options:** type in the search box in the options window's title bar (`/dil`) to list every setting that
